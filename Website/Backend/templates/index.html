@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agri Lens Maize Seed Classification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for Inter font and smooth scrolling */
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+            background-color: #f9fafb; /* Very light gray, almost white */
+            color: #334155; /* Darker text for readability */
+        }
+        /* Hero section background - Solid Black */
+        .hero-background {
+            background-color: #111827; /* Dark gray, matching contact section */
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* Button styling */
+        .btn-primary {
+            background-color: #000000; /* Black button */
+            color: white;
+            padding: 1rem 2.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.2s ease;
+        }
+        .btn-primary:hover {
+            background-color: #1f2937; /* Dark gray on hover */
+        }
+        .btn-secondary { /* This was in your original CSS, might be useful for other buttons */
+            background-color: transparent;
+            border: 2px solid white;
+            color: white;
+            padding: 1rem 2.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .btn-secondary:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+        /* Specific styling for modal buttons */
+        .btn-modal-primary {
+            background-color: #000000;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.2s ease;
+        }
+        .btn-modal-primary:hover {
+            background-color: #1f2937;
+        }
+        .btn-modal-primary:disabled {
+            background-color: #6b7280; /* Gray when disabled */
+            cursor: not-allowed;
+        }
+        .btn-modal-secondary {
+            background-color: #e2e8f0; /* Light gray for cancel */
+            color: #334155;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            border: 1px solid #cbd5e1; /* Light border */
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .btn-modal-secondary:hover {
+            background-color: #cbd5e1; /* Slightly darker gray on hover */
+            border-color: #94a3b8;
+        }
+        .btn-modal-secondary:disabled {
+            background-color: #f3f4f6;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        /* Section padding */
+        section {
+            padding: 3rem 0; /* Reduced default top/bottom padding slightly */
+            /* display, align-items, justify-content, box-sizing removed as they might conflict with Tailwind */
+        }
+        /* Adjusted hero section height for a more compact look */
+        .hero-section-compact {
+            height: 70vh; /* Adjusted height */
+            min-height: 500px; /* Minimum height */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Modal specific styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex; /* Ensure it's flex by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease; /* Match JS timeout */
+        }
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        /* Initially hide the modal using display: none, controlled by JS adding/removing this class */
+        .modal-overlay.hidden {
+            display: none;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.open .modal-content {
+            transform: translateY(0);
+        }
+        .modal-close-button {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6b7280; /* Tailwind gray-500 */
+        }
+        .modal-close-button:hover {
+            color: #1f2937; /* Tailwind gray-800 */
+        }
+        .loading-indicator {
+            /* display is controlled by JS directly (block/none) */
+            margin-top: 1rem;
+            font-weight: 500;
+            color: #4b5563; /* Tailwind gray-600 */
+        }
+        /* .loading-indicator.active is not used as JS controls display directly */
+
+        /* Navbar active link styling (example) */
+        .nav-link-active {
+            color: #111827; /* Darker color for active link */
+            font-weight: 700; /* Bold */
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <nav class="bg-white shadow-sm fixed w-full z-50 py-4 px-4 md:px-8" id="main-nav">
+        <div class="container mx-auto flex justify-between items-center">
+            <a href="#home" class="flex items-center space-x-2 text-xl font-bold text-gray-900">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7 text-gray-700">
+                    <path fill-rule="evenodd" d="M10.5 3.75a6.75 6.75 0 1 0 0 13.5 6.75 6.75 0 0 0 0-13.5ZM2.25 10.5a8.25 8.25 0 1 1 14.59 5.28l4.69 4.69a.75.75 0 1 1-1.06 1.06l-4.69-4.69A8.25 8.25 0 0 1 2.25 10.5Z" clip-rule="evenodd" />
+                </svg>
+                Agri Lens
+            </a>
+            <div class="hidden md:flex space-x-6">
+                <a href="#home" class="nav-link text-gray-600 hover:text-gray-900 font-medium">Home</a>
+                <a href="#about" class="nav-link text-gray-600 hover:text-gray-900 font-medium">About</a>
+                <a href="#how-it-works" class="nav-link text-gray-600 hover:text-gray-900 font-medium">How It Works</a>
+                <a href="#results" class="nav-link text-gray-600 hover:text-gray-900 font-medium">Results</a>
+                <a href="#model-details" class="nav-link text-gray-600 hover:text-gray-900 font-medium">Model Details</a>
+                <a href="#contact" class="nav-link text-gray-600 hover:text-gray-900 font-medium">Contact</a>
+            </div>
+            <button id="mobile-menu-button" class="md:hidden text-gray-600 hover:text-gray-900 focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
+        </div>
+        <div id="mobile-menu" class="md:hidden hidden bg-white py-2 mt-2 border-t border-gray-200">
+            <a href="#home" class="nav-link block px-4 py-2 text-gray-700 hover:bg-gray-100">Home</a>
+            <a href="#about" class="nav-link block px-4 py-2 text-gray-700 hover:bg-gray-100">About</a>
+            <a href="#how-it-works" class="nav-link block px-4 py-2 text-gray-700 hover:bg-gray-100">How It Works</a>
+            <a href="#results" class="nav-link block px-4 py-2 text-gray-700 hover:bg-gray-100">Results</a>
+            <a href="#model-details" class="nav-link block px-4 py-2 text-gray-700 hover:bg-gray-100">Model Details</a>
+            <a href="#contact" class="nav-link block px-4 py-2 text-gray-700 hover:bg-gray-100">Contact</a>
+        </div>
+    </nav>
+
+    <section id="home" class="hero-background relative hero-section-compact text-center text-white pt-16">
+        <div class="relative z-10 px-4 max-w-3xl mx-auto">
+            <h1 class="text-4xl md:text-5xl font-bold leading-tight mb-4">
+                Agri Lens<br>Maize Seed Classification
+            </h1>
+            <p class="text-lg md:text-xl mb-8">
+                Accurately identify maize seed types using our advanced CNN model.
+            </p>
+            <button id="import-image-button" class="btn-primary inline-block">
+                Import Image
+            </button>
+        </div>
+    </section>
+
+    <section id="about" class="bg-white px-4 md:px-8 py-16 md:py-20"> <div class="container mx-auto text-center max-w-4xl">
+            <h2 class="text-3xl font-bold mb-12">The Challenge & Our Solution</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="text-left p-6 border border-gray-300 rounded-lg transform transition-all duration-300 hover:scale-105 hover:shadow-lg group">
+                    <div class="flex items-center justify-center w-12 h-12 bg-gray-100 text-gray-700 rounded-full mb-4 mx-auto md:mx-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                            <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75ZM12 15a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">The Problem</h3>
+                    <p class="text-gray-600">
+                        Manual maize seed classification is prone to errors and time-consuming, impacting crop quality and yield. Inconsistent identification can lead to suboptimal farming outcomes.
+                    </p>
+                </div>
+                <div class="text-left p-6 border border-gray-300 rounded-lg transform transition-all duration-300 hover:scale-105 hover:shadow-lg group">
+                    <div class="flex items-center justify-center w-12 h-12 bg-gray-100 text-gray-700 rounded-full mb-4 mx-auto md:mx-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6"> <path d="M12 2.25a.75.75 0 0 1 .75.75v2.25a.75.75 0 0 1-1.5 0V3a.75.75 0 0 1 .75-.75ZM7.5 12a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM18.894 6.166a.75.75 0 0 0-1.06-1.06l-1.591 1.59a.75.75 0 1 0 1.06 1.061l1.591-1.59ZM21.75 12a.75.75 0 0 1-.75.75h-2.25a.75.75 0 0 1 0-1.5H21a.75.75 0 0 1 .75.75ZM17.834 18.894a.75.75 0 0 0 1.06-1.06l-1.59-1.591a.75.75 0 1 0-1.061 1.06l1.59 1.591ZM12 18a.75.75 0 0 1 .75.75V21a.75.75 0 0 1-1.5 0v-2.25A.75.75 0 0 1 12 18ZM7.758 17.303a.75.75 0 0 0-1.061-1.06l-1.591 1.59a.75.75 0 0 0 1.06 1.061l1.591-1.59ZM6 12a.75.75 0 0 1-.75.75H3a.75.75 0 0 1 0-1.5h2.25A.75.75 0 0 1 6 12ZM5.106 6.166a.75.75 0 0 0-1.06 1.06l1.59 1.591a.75.75 0 0 0 1.061-1.06l-1.59-1.591Z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Our Solution</h3>
+                    <p class="text-gray-600">
+                        Our CNN model automates precise maize seed classification from images, enhancing efficiency and accuracy. This AI-driven approach provides reliable data for improved agricultural decision-making.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="how-it-works" class="bg-gray-50 px-4 md:px-8 py-16 md:py-20">
+        <div class="container mx-auto text-center max-w-4xl">
+            <h2 class="text-3xl font-bold mb-12">How It Works</h2>
+            <p class="text-lg text-gray-600 mb-12">
+                Our Convolutional Neural Network is trained on Bhihilifa, Sanzalsima and WangDataa Maize seed types to identify visual patterns with high precision. Follow these simple steps:
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="p-6 bg-white rounded-lg border border-gray-200 transform transition-all duration-300 hover:scale-105 hover:shadow-lg group">
+                    <div class="flex items-center justify-center w-16 h-16 bg-gray-100 text-gray-700 rounded-full mb-4 mx-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-8 h-8">
+                            <path d="M12 9a3.75 3.75 0 1 0 0 7.5A3.75 3.75 0 0 0 12 9Z" />
+                            <path fill-rule="evenodd" d="M9.344 3.071a49.52 49.52 0 0 1 5.312 0c.967.052 1.83.585 2.332 1.39l.821 1.317a.75.75 0 0 0 1.066 1.066c.513-.11.964-.501 1.15-1.02A13.975 13.975 0 0 0 24 6.375c0 2.062-.372 4.039-1.097 5.868.54.166 1.05.358 1.54.567a.75.75 0 0 0 .47-.696V6.375c0-1.036-.84-1.875-1.875-1.875h-1.5c-.465 0-.92.1-1.347.24l-1.423.475a6.75 6.75 0 0 0-.933-.526 49.597 49.597 0 0 0-5.312 0c-.891.048-1.717.47-2.332 1.114l-.821 1.317a.75.75 0 0 0-1.066 1.066c-.513-.11-.964-.501-1.15-1.02A13.975 13.975 0 0 0 0 6.375c0 2.062.372 4.039 1.097 5.868-.54.166-1.05.358-1.54.567a.75.75 0 0 0-.47-.696V6.375c0-1.036-.84-1.875 1.875-1.875h1.5c.465 0 .92.1 1.347.24l1.423.475c.29-.204.606-.372.933-.526ZM7.5 12a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-semibold mb-2">1. Image Input</h3>
+                    <p class="text-gray-600 text-sm">Click "Import Image", select an image of a maize seed.</p>
+                </div>
+
+                <div class="p-6 bg-white rounded-lg border border-gray-200 transform transition-all duration-300 hover:scale-105 hover:shadow-lg group">
+                    <div class="flex items-center justify-center w-16 h-16 bg-gray-100 text-gray-700 rounded-full mb-4 mx-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-8 h-8">
+                             <path d="M11.25 4.533A9.708 9.708 0 0 0 6 3a9.75 9.75 0 0 0-6 9c0 1.268.237 2.48.657 3.598l-1.128 4.06a.75.75 0 0 0 .965.965l4.061-1.128A9.721 9.721 0 0 0 9 19.5a9.75 9.75 0 0 0 9-6c0-3.183-1.513-6.023-3.843-7.967ZM12 18a.75.75 0 0 0 1.294-.998l.002-.002A4.5 4.5 0 0 1 9 13.5a.75.75 0 0 0-1.5 0 6 6 0 0 0 4.5 5.916V18Z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-semibold mb-2">2. AI Analysis</h3>
+                    <p class="text-gray-600 text-sm">Our CNN analyzes the image for key features and patterns.</p>
+                </div>
+
+                <div class="p-6 bg-white rounded-lg border border-gray-200 transform transition-all duration-300 hover:scale-105 hover:shadow-lg group">
+                    <div class="flex items-center justify-center w-16 h-16 bg-gray-100 text-gray-700 rounded-full mb-4 mx-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-8 h-8">
+                            <path fill-rule="evenodd" d="M8.603 3.799A4.49 4.49 0 0 1 12 2.25c1.481 0 2.862.607 3.897 1.549a4.49 4.49 0 0 1 3.897 1.549A4.49 4.49 0 0 1 22.5 9.75c0 1.481-.607 2.862-1.549 3.897a4.49 4.49 0 0 1-1.549 3.897 4.49 4.49 0 0 1-3.897 1.549A4.49 4.49 0 0 1 12 21.75c-1.481 0-2.862-.607-3.897-1.549a4.49 4.49 0 0 1-3.897-1.549A4.49 4.49 0 0 1 1.5 14.25c0-1.481.607-2.862 1.549-3.897a4.49 4.49 0 0 1 1.549-3.897A4.49 4.49 0 0 1 8.603 3.799ZM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm.25-8.25a.75.75 0 0 0-1.5 0v3.5a.75.75 0 0 0 .75.75h3.5a.75.75 0 0 0 0-1.5h-2.75V9.75Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-semibold mb-2">3. Instant Result</h3>
+                    <p class="text-gray-600 text-sm">Receive the seed type prediction and confidence level.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="results" class="bg-white px-4 md:px-8 py-16 md:py-20">
+        <div class="container mx-auto text-center max-w-4xl">
+            <h2 class="text-3xl font-bold mb-12">Key Highlights</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="p-6 bg-gray-50 rounded-lg border border-gray-200 transform transition-all duration-300 hover:scale-105 hover:shadow-lg group">
+                    <div class="text-gray-700 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10 mx-auto">
+                            <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <h3 class="text-4xl font-bold text-gray-900 mb-2">~91%</h3> <p class="text-gray-700 font-medium">Validation Accuracy</p>
+                    <p class="text-sm text-gray-500 mt-2">Achieved on diverse test data.</p>
+                </div>
+
+                <div class="p-6 bg-gray-50 rounded-lg border border-gray-200 transform transition-all duration-300 hover:scale-105 hover:shadow-lg group">
+                    <div class="text-gray-700 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10 mx-auto">
+                            <path d="M3.375 3C2.339 3 1.5 3.84 1.5 4.875v14.25C1.5 20.16 2.339 21 3.375 21h17.25c1.035 0 1.875-.84 1.875-1.875V4.875C22.5 3.839 21.66 3 20.625 3H3.375Zm17.25 1.5a.375.375 0 0 0-.375-.375H3.375a.375.375 0 0 0-.375.375v14.25c0 .207.168.375.375.375h17.25a.375.375 0 0 0 .375-.375V4.5Z" />
+                            <path d="M11.25 8.25c0-.414.336-.75.75-.75h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1-.75-.75Zm0 3.75c0-.414.336-.75.75-.75h6a.75.75 0 0 1 0 1.5h-6a.75.75 0 0 1-.75-.75Zm0 3.75c0-.414.336-.75.75-.75H15a.75.75 0 0 1 0 1.5H12a.75.75 0 0 1-.75-.75ZM7.5 8.25a1.125 1.125 0 1 0 0 2.25 1.125 1.125 0 0 0 0-2.25ZM6.375 12a1.125 1.125 0 1 1 2.25 0 1.125 1.125 0 0 1-2.25 0Zm.002 3.373a1.125 1.125 0 1 0 0 2.25 1.125 1.125 0 0 0 0-2.25Z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-4xl font-bold text-gray-900 mb-2">3</h3>
+                    <p class="text-gray-700 font-medium">Seed Types</p>
+                    <p class="text-sm text-gray-500 mt-2">Classifies Bhihilifa, Sanzalsima, and WangDataa.</p>
+                </div>
+
+                <div class="p-6 bg-gray-50 rounded-lg border border-gray-200 transform transition-all duration-300 hover:scale-105 hover:shadow-lg group">
+                    <div class="text-gray-700 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10 mx-auto">
+                           <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM12.75 6a.75.75 0 0 0-1.5 0v6c0 .414.336.75.75.75h4.5a.75.75 0 0 0 0-1.5h-3.75V6Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <h3 class="text-4xl font-bold text-gray-900 mb-2">Fast</h3>
+                    <p class="text-gray-700 font-medium">Processing</p>
+                    <p class="text-sm text-gray-500 mt-2">Quick predictions for efficient workflow.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="model-details" class="bg-gray-50 px-4 md:px-8 py-16 md:py-20">
+        <div class="container mx-auto text-center max-w-4xl">
+            <h2 class="text-3xl font-bold mb-12">Model Details</h2>
+            <p class="text-lg text-gray-600 mb-6">
+                Our maize seed classification model is a Convolutional Neural Network (CNN) built with TensorFlow and Keras.
+                It has been trained on a dataset of thousands of images across three maize seed varieties: Bhihilifa, Sanzalsima, and WangDataa.
+            </p>
+            <div class="bg-white p-6 rounded-lg shadow-md text-left">
+                <h3 class="text-xl font-semibold mb-3">Architecture Highlights:</h3>
+                <ul class="list-disc list-inside text-gray-700 space-y-2">
+                    <li>Multiple Convolutional layers (Conv2D) for feature extraction.</li>
+                    <li>Batch Normalization for stabilizing and speeding up training.</li>
+                    <li>MaxPooling layers for down-sampling.</li>
+                    <li>Dropout layers to prevent overfitting.</li>
+                    <li>Dense layers for classification, with a Softmax activation for multi-class output.</li>
+                    <li>Input image size: 128x128 pixels.</li>
+                </ul>
+                <p class="text-gray-600 mt-4">
+                    The model uses the Adam optimizer and categorical crossentropy loss function, achieving around 90.72% validation accuracy after 30 epochs in the provided training log.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" class="bg-white px-4 md:px-8 py-16 md:py-20">
+        <div class="container mx-auto text-center max-w-xl">
+            <h2 class="text-3xl font-bold mb-12">Get In Touch</h2>
+            <p class="text-lg text-gray-600 mb-8">
+                Have questions or want to learn more? Feel free to reach out.
+            </p>
+            <form class="space-y-6">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700 text-left">Full Name</label>
+                    <input type="text" name="name" id="name" autocomplete="name" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-gray-500 focus:border-gray-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 text-left">Email Address</label>
+                    <input type="email" name="email" id="email" autocomplete="email" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-gray-500 focus:border-gray-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="message" class="block text-sm font-medium text-gray-700 text-left">Message</label>
+                    <textarea id="message" name="message" rows="4" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-gray-500 focus:border-gray-500 sm:text-sm"></textarea>
+                </div>
+                <div>
+                    <button type="submit" class="w-full btn-primary py-3 px-4">
+                        Send Message
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <footer class="bg-gray-800 text-white text-center py-8">
+        <div class="container mx-auto">
+            <p>&copy; 2024 Agri Lens. All rights reserved.</p>
+            <p class="text-sm text-gray-400 mt-1">Empowering Agriculture with AI</p>
+        </div>
+    </footer>
+
+
+    <div id="uploadModal" class="modal-overlay hidden"> <div class="modal-content relative"> <button id="closeModalButton" class="modal-close-button">&times;</button>
+            <h2 class="text-2xl font-semibold mb-6 text-gray-800">Upload Maize Seed Image</h2>
+            
+            <input type="file" id="imageFile" accept="image/png, image/jpeg, image/jpg" class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none p-3 mb-4">
+            
+            <img id="imagePreview" src="#" alt="Image Preview" class="hidden w-full max-w-xs mx-auto rounded-md border border-gray-300 mb-4" style="max-height: 200px; object-fit: contain;">
+            
+            <div id="predictionResult" class="text-center text-lg text-gray-700 my-4 min-h-[50px]">
+                </div>
+            
+            <div id="loadingIndicator" class="loading-indicator text-center" style="display: none;"> <svg class="animate-spin h-5 w-5 text-gray-600 mx-auto mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Processing...
+            </div>
+
+            <div class="flex justify-end space-x-3 mt-6">
+                <button id="cancelUploadButton" class="btn-modal-secondary">Cancel</button>
+                <button id="submitImageButton" class="btn-modal-primary" disabled>Classify</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const importImageButtonHero = document.getElementById('import-image-button');
+        const uploadModal = document.getElementById('uploadModal');
+        const closeModalButton = document.getElementById('closeModalButton');
+        const cancelUploadButton = document.getElementById('cancelUploadButton');
+        const submitImageButton = document.getElementById('submitImageButton');
+        const imageFileElement = document.getElementById('imageFile');
+        const imagePreview = document.getElementById('imagePreview');
+        const predictionResult = document.getElementById('predictionResult');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+
+        // For mobile menu
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        if (mobileMenuButton && mobileMenu) {
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+        }
+        
+        // Smooth scroll for nav links & active state
+        const navLinks = document.querySelectorAll('.nav-link');
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    // For fixed navbar, calculate offset
+                    const navbarHeight = document.getElementById('main-nav').offsetHeight;
+                    const elementPosition = targetElement.getBoundingClientRect().top;
+                    const offsetPosition = elementPosition + window.pageYOffset - navbarHeight;
+
+                    window.scrollTo({
+                        top: offsetPosition,
+                        behavior: 'smooth'
+                    });
+                }
+                // Close mobile menu if open
+                if (!mobileMenu.classList.contains('hidden')) {
+                    mobileMenu.classList.add('hidden');
+                }
+            });
+        });
+
+        // Active link highlighting on scroll
+        const sections = document.querySelectorAll('section'); // Assuming all main content blocks are sections
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const navbarHeight = document.getElementById('main-nav').offsetHeight;
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop - navbarHeight - 50; // Adjust offset as needed
+                if (pageYOffset >= sectionTop) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('nav-link-active');
+                if (link.getAttribute('href') === `#${current}`) {
+                    link.classList.add('nav-link-active');
+                }
+            });
+        });
+
+
+        let selectedFile = null;
+
+        function resetModal() {
+            if(imageFileElement) imageFileElement.value = '';
+            if(imagePreview) {
+                imagePreview.classList.add('hidden');
+                imagePreview.src = '#';
+            }
+            if(predictionResult) predictionResult.innerHTML = '';
+            if(loadingIndicator) loadingIndicator.style.display = 'none';
+            if(submitImageButton) submitImageButton.disabled = true;
+            if(cancelUploadButton) cancelUploadButton.disabled = false;
+            selectedFile = null;
+        }
+
+        function openModal() {
+            resetModal();
+            if(uploadModal) {
+                uploadModal.classList.remove('hidden');
+                requestAnimationFrame(() => { // Ensures display change is rendered before transition
+                    uploadModal.classList.add('open');
+                });
+            }
+        }
+
+        function closeModal() {
+            if(uploadModal) {
+                uploadModal.classList.remove('open');
+                setTimeout(() => {
+                    uploadModal.classList.add('hidden');
+                }, 300); // Match CSS transition duration
+            }
+             // resetModal(); // Optionally reset content as it fades out or after
+        }
+
+        if (importImageButtonHero) {
+            importImageButtonHero.addEventListener('click', openModal);
+        }
+        if (closeModalButton) {
+            closeModalButton.addEventListener('click', closeModal);
+        }
+        if (cancelUploadButton) {
+            cancelUploadButton.addEventListener('click', closeModal);
+        }
+
+        if (uploadModal) {
+            uploadModal.addEventListener('click', (event) => {
+                if (event.target === uploadModal) {
+                    closeModal();
+                }
+            });
+        }
+
+        if (imageFileElement) {
+            imageFileElement.addEventListener('change', (event) => {
+                selectedFile = event.target.files[0];
+                if (selectedFile) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        if(imagePreview) {
+                            imagePreview.src = e.target.result;
+                            imagePreview.classList.remove('hidden');
+                        }
+                    }
+                    reader.readAsDataURL(selectedFile);
+                    if(predictionResult) predictionResult.innerHTML = ''; 
+                    if(submitImageButton) submitImageButton.disabled = false;
+                } else {
+                    if(imagePreview) imagePreview.classList.add('hidden');
+                    if(submitImageButton) submitImageButton.disabled = true;
+                    selectedFile = null;
+                }
+            });
+        }
+
+        if (submitImageButton) {
+            submitImageButton.addEventListener('click', async () => {
+                if (!selectedFile) {
+                    if(predictionResult) predictionResult.innerHTML = '<p class="text-red-500">Please select an image file first.</p>';
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', selectedFile);
+
+                if(loadingIndicator) loadingIndicator.style.display = 'block';
+                if(predictionResult) predictionResult.innerHTML = '';
+                if(submitImageButton) submitImageButton.disabled = true;
+                if(cancelUploadButton) cancelUploadButton.disabled = true;
+
+                try {
+                    const response = await fetch('/predict', {
+                        method: 'POST',
+                        body: formData,
+                    });
+
+                    const data = await response.json(); // Always try to parse JSON
+
+                    if (response.ok) {
+                        if (data.error) { // Backend might send 200 OK with an error message in JSON
+                             if(predictionResult) predictionResult.innerHTML = `<p class="text-red-500">Error: ${data.error}</p>`;
+                        } else {
+                            if(predictionResult) predictionResult.innerHTML = `
+                                <p class="font-semibold">Predicted Seed Type: <span class="text-green-600">${data.prediction}</span></p>
+                                <p class="font-semibold">Confidence: <span class="text-blue-600">${data.confidence}</span></p>
+                            `;
+                        }
+                    } else { // Handle HTTP errors (4xx, 5xx)
+                        if(predictionResult) predictionResult.innerHTML = `<p class="text-red-500">Error: ${data.error || `Classification failed (Status: ${response.status})`}</p>`;
+                    }
+                } catch (error) {
+                    console.error('Prediction request error:', error);
+                    if(predictionResult) predictionResult.innerHTML = `<p class="text-red-500">An unexpected error occurred. Please check your network or contact support.</p>`;
+                } finally {
+                    if(loadingIndicator) loadingIndicator.style.display = 'none';
+                    if(submitImageButton) submitImageButton.disabled = false;
+                    if(cancelUploadButton) cancelUploadButton.disabled = false;
+                }
+            });
+        }
+    });
+</script>
+
+</body>
+</html>
